@@ -16,7 +16,7 @@ import {
   mouseButtonToToken,
   refreshBindings,
 } from './pages/keybinds'
-import { appendLogs, refreshLogs, setAutoScroll, showProcessResult } from './pages/logs'
+import { appendLogs, flushVisibleLogs, refreshLogs, setAutoScroll, showProcessResult } from './pages/logs'
 import { changeMods, refreshMods, setMod } from './pages/mods'
 import {
   ingestLogMetrics,
@@ -448,16 +448,25 @@ function wireEvents(): void {
   })
 
   window.setInterval(() => {
-    if (!document.hidden && (state.tab === 'Settings' || state.tab === 'Play')) {
+    if (!document.hidden && !(state.process?.active && state.process.kind === 'play') && (state.tab === 'Settings' || state.tab === 'Play')) {
       void refreshSettings()
     }
   }, 2500)
 
   window.setInterval(() => {
-    if (!state.process?.active || !state.telemetry.startedAt) return
+    if (document.hidden || !state.process?.active || !state.telemetry.startedAt) return
     updateTopbarLiveChip()
     updateShaderDrawer()
   }, 1000)
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return
+    if (state.process?.active && state.telemetry.startedAt) {
+      updateTopbarLiveChip()
+      updateShaderDrawer()
+    }
+    flushVisibleLogs()
+  })
 }
 
 async function refreshSetup(): Promise<void> {

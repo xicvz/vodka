@@ -13,7 +13,7 @@ const hooks = registerHooks({
 const { state } = await import('../src/state.ts')
 const { connectViews } = await import('../src/views.ts')
 const { renderCrashCard, updateCrashCard } = await import('../src/pages/crash-card.ts')
-const { appendLogs, logsPage, runLogAction, showProcessResult } = await import('../src/pages/logs.ts')
+const { appendLogs, flushVisibleLogs, logsPage, runLogAction, showProcessResult } = await import('../src/pages/logs.ts')
 hooks.deregister()
 
 const game = { source: 'stderr', category: 'game', level: 'info', text: 'Pipeline ready' }
@@ -111,6 +111,16 @@ test('filtered rows append once per frame, preserve matching text, and expire wi
   queue.shift()()
   assert.equal(rows.childElementCount, 0)
   assert.equal(empty.textContent, 'No lines match.')
+  await runLogAction('clear-logs')
+  assert.match(empty.textContent, /No logs yet/)
+  state.logSearch = ''
+  globalThis.document.hidden = true
+  appendLogs([launcher], '13:04')
+  assert.equal(queue.length, 0)
+  assert.equal(rows.childElementCount, 0)
+  globalThis.document.hidden = false
+  flushVisibleLogs()
+  assert.equal(rows.childElementCount, 1)
   await runLogAction('clear-logs')
   assert.match(empty.textContent, /No logs yet/)
 })

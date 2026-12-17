@@ -263,11 +263,17 @@ function createLogRowElement(line: StoredLogLine, highlights?: RegExp): HTMLDivE
 
 function appendLogs(batch: DiagnosticLogLine[], timestamp: string): void {
   logBuffer.append(batch, timestamp)
-  if (state.tab !== 'Logs' || pendingFrame !== undefined) return
+  if (state.tab !== 'Logs' || (typeof document !== 'undefined' && document.hidden) || pendingFrame !== undefined) return
   pendingFrame = requestAnimationFrame(() => {
     pendingFrame = undefined
-    if (state.tab === 'Logs') paintLogs(false)
+    if (state.tab === 'Logs' && (typeof document === 'undefined' || !document.hidden)) paintLogs(false)
   })
+}
+
+function flushVisibleLogs(): void {
+  if (state.tab === 'Logs' && (typeof document === 'undefined' || !document.hidden)) {
+    paintLogs(false)
+  }
 }
 
 function refreshLogs(): void {
@@ -406,6 +412,7 @@ async function runLogAction(name: string, triggerBtn?: HTMLButtonElement): Promi
 
 export {
   appendLogs,
+  flushVisibleLogs,
   logsPage,
   refreshLogs,
   refineFailureNotice,

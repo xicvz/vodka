@@ -373,6 +373,11 @@ impl Runner {
             {
                 let _ = window.minimize();
             }
+            #[cfg(windows)]
+            thread::spawn(|| {
+                thread::sleep(Duration::from_millis(400));
+                crate::window_state::trim_memory();
+            });
         } else if output.status.kind == Kind::Profile {
             output.message("Applying NVIDIA shader profile");
         } else if !output.status.message.starts_with("Translating") {
